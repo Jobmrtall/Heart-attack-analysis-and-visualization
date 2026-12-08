@@ -55,7 +55,12 @@ pip install -r requirements.txt
 python src/heart_pipeline.py
 jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 python src/build_dashboard.py      # after notebook 02, which writes the model tables
+python src/build_report.py         # -> docs/report.html
 ```
+
+## In-depth report
+
+**[📖 Read the full report](https://jobmrtall.github.io/Heart-attack-analysis-and-visualization/report.html)** (`docs/report.html`, linked from the dashboard). It is a long-form companion with methods, interpretation and 23 interactive figures of many types: overlaid histograms, a sunburst, donut charts, split violins, grouped bars, a dot plot with CIs, an annotated heatmap, a Sankey diagram, small multiples, a correlation heatmap, a scatter-plot matrix, density contours, a 3D scatter, a radar chart, a forest plot, a waterfall of one person's predicted risk, ROC and precision–recall curves, calibration, metric-vs-cut-off curves and parallel coordinates. Every number in the text is calculated by `src/build_report.py` at build time.
 
 ## Interactive dashboard
 
