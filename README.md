@@ -70,7 +70,7 @@ The report is built in Power BI Desktop from `powerbi/`, following [`powerbi/BUI
 |---|---|---|
 | All numeric columns clipped to 1.5 × IQR before any analysis | Values kept. Implausible values flagged against clinical ranges (2 found) | People above the systolic-BP fence had the outcome at 39.7% vs 14.4% for everyone else. Clipping removes the signal being studied |
 | Rows dropped, then some columns imputed, with no record of which values were imputed | Documented imputation rules. Every imputed cell marked in `imp_*` columns. Complete-case sensitivity analysis | Transparency, and a check that imputation doesn't drive the results |
-| `cigsPerDay` missing for some smokers and non-smokers alike | 0 for non-smokers (logical), smokers' median otherwise | A non-smoker's cigarettes per day is known: zero |
+| Rows with missing `cigsPerDay` dropped (all 29 are current smokers) | Imputed with the **smokers'** median (20/day), not the overall median (0) | The overall median is 0 because half the cohort does not smoke, so it would have recorded these smokers as smoking nothing |
 | Correlation matrix: phi unsigned and Yates-corrected | Signed phi, point-biserial and Pearson (all Pearson's r on 0/1 data), with Spearman for comparison | A negative association looked positive, and phi was understated |
 | Group bar charts without uncertainty | Rates with 95% Wilson CIs | Small groups (e.g. 109 people with diabetes) need their uncertainty shown |
 | No inferential analysis | Table 1 with Holm-adjusted tests, VIF check, multivariable logistic regression, cross-validated AUC and calibration | To answer the question while adjusting for confounders |
