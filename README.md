@@ -5,7 +5,7 @@ This repository contains a reproducible cleaning pipeline, exploratory and infer
 
 **[▶ Open the interactive dashboard](https://jobmrtall.github.io/Heart-attack-analysis-and-visualization/)** *(served from `docs/` by GitHub Pages)*
 
-![Adjusted odds ratios](outputs/figures/04_forest_plot.png)
+![Adjusted odds ratios](outputs/figures/06_forest_plot.png)
 
 ## Key findings
 
@@ -24,6 +24,10 @@ This repository contains a reproducible cleaning pipeline, exploratory and infer
 - **Diabetes** has no independent association once glucose is in the model (OR 1.16, 0.64–2.07). BMI and heart rate also show none.
 - The model separates events from non-events moderately well: **cross-validated AUC = 0.73** (5-fold), with good calibration.
 - A **complete-case** sensitivity analysis (n = 3,656) gives the same main findings.
+- **Shape of the risk:** the outcome rate climbs steadily across fifths of systolic BP (8% → 28%) and age (5% → 27%). Glucose looks more like a threshold, flat at 13–16% until the top fifth (21%) ([figure](outputs/figures/03_dose_response.png)). Spline tests found no significant departure from linear effects (all p > 0.05).
+- **Risk factors add up:** the outcome rate rises from 6% with none of seven common risk factors to 31% with four and 43% with five or more ([figure](outputs/figures/04_risk_factor_count.png)).
+- **No age × sex interaction** (p = 0.73): men's extra risk is similar at every age.
+- **Cut-off trade-off:** flagging everyone above 15% predicted risk flags 38% of people, catches 67% of events, and has a PPV of 27%.
 
 These are associations in observational data, not causes. See *Limitations*.
 
@@ -38,8 +42,8 @@ src/
   build_dashboard.py             builds docs/index.html from the cleaned data and model outputs
   dashboard_template.html        dashboard layout and interactivity (Plotly.js)
 notebooks/
-  01_cleaning_and_eda.ipynb      missing data, outliers, outcome rates with CIs, correlations
-  02_risk_factor_analysis.ipynb  Table 1, VIF, logistic regression, cross-validated AUC, calibration
+  01_cleaning_and_eda.ipynb      missing data, outliers, outcome rates with CIs, dose-response, risk factor count, correlations
+  02_risk_factor_analysis.ipynb  Table 1, VIF, logistic regression, assumption tests, cross-validated AUC, calibration, cut-offs
 outputs/figures/  outputs/tables/
 docs/index.html                  interactive dashboard (GitHub Pages)
 ```
@@ -60,8 +64,15 @@ python src/build_dashboard.py      # after notebook 02, which writes the model t
 - the outcome rate with a 95% Wilson confidence interval, compared with the whole cohort
 - rates broken down by a chosen variable, with error bars (groups under 30 people are faded)
 - an age × sex rate table with the number of people in every cell
-- event vs no-event distributions for any continuous variable
-- the adjusted odds ratios (imputed or complete-case model), cross-validated ROC and calibration, and data quality
+- the outcome rate across fifths of any continuous variable (dose-response), or event vs no-event histograms
+- the outcome rate by number of risk factors
+
+Model panels (whole cohort):
+
+- the adjusted odds ratios (imputed or complete-case model)
+- a **risk calculator** (teaching tool) that applies the model's coefficients to values you enter
+- a **cut-off explorer**: move a slider and see flagged %, sensitivity, specificity, PPV and NPV, with the point on the ROC curve
+- calibration, the model-assumption tests, and data quality
 
 Every number comes from `data/processed/` and `outputs/tables/`, so the dashboard always matches the notebooks.
 
