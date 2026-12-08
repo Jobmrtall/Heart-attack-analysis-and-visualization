@@ -1,0 +1,4 @@
+smoking_status,sort_order
+Non-smoker,1
+<20 cigs/day,2
+20+ cigs/day,3

@@ -1,0 +1,25 @@
+model,predictor,OR,ci_low,ci_high,p,significant
+Imputed,Age (per 10 y),1.8753,1.6671,2.1096,1.2106357296483259e-25,CI excludes 1
+Imputed,Male sex,1.6531,1.3604,2.0089,4.308340028391751e-07,CI excludes 1
+Imputed,Cigarettes (per 10/day),1.2368,1.1457,1.3352,5.2395359177323084e-08,CI excludes 1
+Imputed,On BP medication,1.2809,0.8324,1.9711,0.260274173698683,CI includes 1
+Imputed,Prior stroke,2.6153,1.1021,6.2065,0.0292301736338351,CI excludes 1
+Imputed,Hypertension,1.2513,0.9753,1.6054,0.077834818538013,CI includes 1
+Imputed,Diabetes,1.1566,0.6447,2.0749,0.6256716920247574,CI includes 1
+Imputed,Total cholesterol (per 40 mg/dL),1.0752,0.9922,1.1652,0.0769753518768949,CI includes 1
+Imputed,Systolic BP (per 20 mmHg),1.2971,1.1653,1.4439,1.958741000784531e-06,CI excludes 1
+Imputed,BMI (per 5 kg/m²),1.0115,0.904,1.1318,0.8420225881107412,CI includes 1
+Imputed,Heart rate (per 10 bpm),0.985,0.9129,1.0627,0.696014463712417,CI includes 1
+Imputed,Glucose (per 20 mg/dL),1.1539,1.0598,1.2564,0.0009790972219371,CI excludes 1
+Complete cases,Age (per 10 y),1.9159,1.6876,2.175,9.534376660607201e-24,CI excludes 1
+Complete cases,Male sex,1.722,1.3932,2.1283,4.972814152919564e-07,CI excludes 1
+Complete cases,Cigarettes (per 10/day),1.2233,1.126,1.329,1.868928576927068e-06,CI excludes 1
+Complete cases,On BP medication,1.1758,0.744,1.8584,0.4879042905872882,CI includes 1
+Complete cases,Prior stroke,2.0077,0.7708,5.2294,0.1535757661744999,CI includes 1
+Complete cases,Hypertension,1.2439,0.9519,1.6254,0.109862278391116,CI includes 1
+Complete cases,Diabetes,1.0497,0.566,1.9467,0.8777281077112268,CI includes 1
+Complete cases,Total cholesterol (per 40 mg/dL),1.0946,1.0021,1.1956,0.0448380207814195,CI excludes 1
+Complete cases,Systolic BP (per 20 mmHg),1.3226,1.1789,1.4838,1.9056341779829491e-06,CI excludes 1
+Complete cases,BMI (per 5 kg/m²),1.0288,0.9113,1.1614,0.646778730185448,CI includes 1
+Complete cases,Heart rate (per 10 bpm),0.969,0.8924,1.0522,0.4541676592889404,CI includes 1
+Complete cases,Glucose (per 20 mg/dL),1.1542,1.0572,1.26,0.001356700373014,CI excludes 1

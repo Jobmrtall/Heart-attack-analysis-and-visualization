@@ -1,0 +1,8 @@
+variable,n_missing_raw,n_imputed,pct_imputed,n_flagged_implausible
+cigs_per_day,29,29,0.68,0
+glucose,388,388,9.16,0
+tot_chol,50,50,1.18,1
+bmi,19,19,0.45,0
+heart_rate,1,1,0.02,0
+bp_meds,53,53,1.25,0
+education,105,105,2.48,0

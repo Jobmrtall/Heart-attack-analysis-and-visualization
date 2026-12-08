@@ -1,0 +1,114 @@
+// DAX measures for the Heart Disease Risk Factors report
+// --------------------------------------------------------
+// Create a measure table first: Home > Enter data > name it "_Measures" > Load.
+// Then, for each block below: select _Measures > New measure > paste ONE measure.
+// Set the format shown in the comment (Measure tools > Format).
+// Table and column names match powerbi/data/*.csv as loaded by BUILD_GUIDE.md.
+
+// ---------- Core counts ----------
+
+// Format: Whole number, thousands separator
+Participants =
+COUNTROWS ( fact_participants )
+
+// Format: Whole number
+Events =
+SUM ( fact_participants[event] )
+
+// Format: Percentage, 1 decimal
+Event Rate =
+DIVIDE ( [Events], [Participants] )
+
+// Event rate for the whole cohort, ignoring every filter and slicer
+// (removing filters from the fact table also removes filters that reach it through the dimension tables)
+// Format: Percentage, 1 decimal
+Overall Event Rate =
+CALCULATE ( [Event Rate], REMOVEFILTERS ( fact_participants ) )
+
+// ---------- 95% Wilson confidence interval for the event rate ----------
+// Wilson intervals stay inside 0-100% and work for small groups,
+// unlike the simple p +/- 1.96*SE formula.
+
+// Format: Percentage, 1 decimal
+Event Rate CI Low =
+VAR n = [Participants]
+VAR p = [Event Rate]
+VAR z = 1.96
+VAR denom = 1 + z ^ 2 / n
+VAR centre = ( p + z ^ 2 / ( 2 * n ) ) / denom
+VAR half = z * SQRT ( p * ( 1 - p ) / n + z ^ 2 / ( 4 * n ^ 2 ) ) / denom
+RETURN
+    IF ( n > 0, centre - half )
+
+// Format: Percentage, 1 decimal
+Event Rate CI High =
+VAR n = [Participants]
+VAR p = [Event Rate]
+VAR z = 1.96
+VAR denom = 1 + z ^ 2 / n
+VAR centre = ( p + z ^ 2 / ( 2 * n ) ) / denom
+VAR half = z * SQRT ( p * ( 1 - p ) / n + z ^ 2 / ( 4 * n ^ 2 ) ) / denom
+RETURN
+    IF ( n > 0, centre + half )
+
+// Text label such as "23.4% (21.3%-25.6%)", for tooltips and tables
+Event Rate with CI =
+IF (
+    [Participants] > 0,
+    FORMAT ( [Event Rate], "0.0%" ) & " (" & FORMAT ( [Event Rate CI Low], "0.0%" ) & "-"
+        & FORMAT ( [Event Rate CI High], "0.0%" ) & ")"
+)
+
+// ---------- Comparisons ----------
+
+// Percentage-point difference from the whole cohort. Format: Percentage, 1 decimal
+Difference from Overall =
+[Event Rate] - [Overall Event Rate]
+
+// Ratio to the whole-cohort rate (1.0 = same as everyone). Format: Decimal, 2 decimals
+Rate Ratio vs Overall =
+DIVIDE ( [Event Rate], [Overall Event Rate] )
+
+// ---------- Clinical profile of the current selection ----------
+
+// Format: Decimal, 1 decimal
+Avg Age =
+AVERAGE ( fact_participants[age] )
+
+// Format: Decimal, 0 decimals
+Avg Systolic BP =
+AVERAGE ( fact_participants[sys_bp] )
+
+// Median is used because glucose is skewed. Format: Decimal, 0 decimals
+Median Glucose =
+MEDIAN ( fact_participants[glucose] )
+
+// Format: Percentage, 1 decimal
+% Stage 2 Hypertension =
+DIVIDE (
+    CALCULATE ( [Participants], fact_participants[bp_category] = "Stage 2 (>=140/90)" ),
+    [Participants]
+)
+
+// Format: Percentage, 1 decimal
+% Current Smokers =
+DIVIDE (
+    CALCULATE ( [Participants], fact_participants[smoking_status] <> "Non-smoker" ),
+    [Participants]
+)
+
+// Format: Percentage, 1 decimal
+% Diabetes =
+DIVIDE (
+    CALCULATE ( [Participants], fact_participants[diabetes] = "Yes" ),
+    [Participants]
+)
+
+// ---------- Data quality ----------
+
+// Share of participants with at least one imputed value. Format: Percentage, 1 decimal
+% Rows With Imputed Value =
+DIVIDE (
+    CALCULATE ( [Participants], fact_participants[any_imputed] = "Yes" ),
+    [Participants]
+)
