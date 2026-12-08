@@ -60,6 +60,16 @@ BMI_LABELS = ["Underweight (<18.5)", "Normal (18.5-24.9)", "Overweight (25-29.9)
 AGE_BINS = [0, 40, 50, 60, np.inf]
 AGE_LABELS = ["<40", "40-49", "50-59", "60+"]
 
+RISK_FACTORS = {
+    "age_60plus": lambda d: d["age"] >= 60,
+    "male": lambda d: d["sex"] == "Male",
+    "smoker": lambda d: d["current_smoker"] == 1,
+    "sbp_140plus": lambda d: d["sys_bp"] >= 140,
+    "diabetes": lambda d: d["diabetes"] == 1,
+    "chol_240plus": lambda d: d["tot_chol"] >= 240,
+    "bmi_30plus": lambda d: d["bmi"] >= 30,
+}
+
 
 def load_raw(path: Path = RAW) -> pd.DataFrame:
     return pd.read_csv(path)
@@ -138,6 +148,12 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
         [df.current_smoker == 0, df.cigs_per_day < 20], ["Non-smoker", "<20 cigs/day"], "20+ cigs/day")
     df["tachycardia"] = (df["heart_rate"] > 100).astype(int)
     df["sex_male"] = (df["sex"] == "Male").astype(int)
+
+    # Simple count of common risk factors. Thresholds are standard clinical
+    # cut-offs, but this is a descriptive count, not a validated risk score.
+    for name, flag in RISK_FACTORS.items():
+        df[f"rf_{name}"] = flag(df).astype(int)
+    df["n_risk_factors"] = df[[f"rf_{n}" for n in RISK_FACTORS]].sum(axis=1)
 
     if df[["age", "sys_bp", "dia_bp", "outcome"]].isna().any().any():
         raise ValueError("Unexpected missing values after cleaning")
