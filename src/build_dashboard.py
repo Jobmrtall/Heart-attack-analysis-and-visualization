@@ -62,6 +62,7 @@ def main() -> None:
         "age": df.age, "sys_bp": df.sys_bp, "dia_bp": df.dia_bp, "glucose": df.glucose,
         "tot_chol": df.tot_chol, "bmi": df.bmi.round(2), "heart_rate": df.heart_rate,
         "cigs_per_day": df.cigs_per_day,
+        "n_risk_factors": df.n_risk_factors,
         "outcome": df.outcome,
         "any_imputed": df[imp_cols].any(axis=1).astype(int),
     })
@@ -96,6 +97,11 @@ def main() -> None:
         "calibration": columnar(pd.read_csv(TABLES / "calibration_deciles.csv")),
         "roc": columnar(pd.read_csv(TABLES / "roc_curve_cv.csv").round(4)),
         "auc": {"cv": round(float(perf["AUC_cv"]), 3), "train": round(float(perf["AUC_training"]), 3)},
+        "cvPred": columnar(pd.read_csv(TABLES / "cv_predictions.csv")),
+        "coef": columnar(pd.read_csv(TABLES / "model_coefficients.csv")),
+        "tests": columnar(pd.read_csv(TABLES / "model_assumption_tests.csv")),
+        "ranges": {c: [float(df[c].min()), float(df[c].max())] for c in
+                   ["age", "cigs_per_day", "tot_chol", "sys_bp", "bmi", "heart_rate", "glucose"]},
         "dataQuality": columnar(dq),
         "n": int(len(df)),
         "nComplete": int(len(raw.dropna())),
