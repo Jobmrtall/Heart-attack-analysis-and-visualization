@@ -1,0 +1,5 @@
+test,LR_chi2,df,p,AIC_change
+Age x sex interaction,0.12,1,0.7289093058642566,1.9
+Non-linear age (cubic spline),5.16,2,0.07564934564221636,-1.2
+Non-linear sys_bp (cubic spline),0.59,2,0.7428187000261386,3.4
+Non-linear glucose (cubic spline),4.29,2,0.11690094540378816,-0.3
