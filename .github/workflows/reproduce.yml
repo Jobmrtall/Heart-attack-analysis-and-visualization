@@ -19,5 +19,5 @@ jobs:
         run: python src/heart_pipeline.py
       - name: Execute notebooks top to bottom
         run: jupyter nbconvert --to notebook --execute --output-dir /tmp/executed notebooks/*.ipynb
-      - name: Export Power BI tables
-        run: python src/build_powerbi.py
+      - name: Rebuild dashboard
+        run: python src/build_dashboard.py
