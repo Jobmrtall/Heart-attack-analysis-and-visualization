@@ -102,4 +102,4 @@ Every number comes from `data/processed/` and `outputs/tables/`, so the dashboar
 
 ## Author
 
-Eyob Mulugeta. Development history is in [commits](../../commits/main) and pull requests.
+Jobmrtall. Development history is in [commits](../../commits/main) and pull requests.

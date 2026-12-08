@@ -74,7 +74,7 @@ def main() -> None:
     rep = Report(
         title="Heart Disease Risk Factors in 4,238 Adults: An In-Depth Analysis",
         subtitle="Data cleaning, exploratory analysis, multivariable modelling and model evaluation",
-        author="Eyob Mulugeta", date=date.today().isoformat(),
+        author="Jobmrtall", date=date.today().isoformat(),
         links=[("◀ Interactive dashboard", "index.html"), ("Code on GitHub", REPO), ("Notebooks", f"{REPO}/tree/main/notebooks")],
         footer="Built by <code>src/build_report.py</code> from the data in this repository. Figures are interactive: hover for values, "
                "click legend items to hide series, drag to zoom, double-click to reset.")
