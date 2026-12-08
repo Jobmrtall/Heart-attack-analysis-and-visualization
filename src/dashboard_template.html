@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Disease Risk Factors Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
+    --text-primary: #191919; --text-secondary: #666666; --grid: #ececea;
+    --accent: #257de0; --s1: #257de0; --s2: #f47230; --muted-mark: #9c9c9c;
+    --seq-lo: #eef5fe; --seq-hi: #1757ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #111111; --surface-1: #191919; --border: #2e2e2e;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+      --accent: #338ced; --s1: #338ced; --s2: #e76624; --muted-mark: #666666;
+      --seq-lo: #1d2633; --seq-hi: #6aabf1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--text-secondary); }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; margin: 18px 0;
+              padding: 12px 16px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; }
+  .controls label, .inline label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+  select, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
+                   border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  button { cursor: pointer; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 4px 10px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .kpi, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+  .kpi .lbl { font-size: 12px; color: var(--text-secondary); }
+  .kpi .val { font-size: 24px; font-weight: 650; margin-top: 2px; }
+  .kpi .sub { font-size: 12px; color: var(--text-secondary); }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .card h2 { font-size: 14px; margin: 0 0 2px; }
+  .card .note { font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
+  .chart { width: 100%; height: 360px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .heat td.cell { text-align: center; font-variant-numeric: tabular-nums; border: 2px solid var(--surface-1); border-radius: 4px; }
+  .heat td.cell small { display: block; font-size: 11px; opacity: 0.8; }
+  .warn { color: var(--text-secondary); font-size: 12px; margin-top: 6px; }
+  footer { margin-top: 18px; font-size: 12px; color: var(--text-secondary); }
+  footer a { color: var(--accent); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Heart disease risk factors</h1>
+    <p id="subtitle"></p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Filters">
+    <div><label for="f-sex">Sex</label><select id="f-sex" data-col="sex"></select></div>
+    <div><label for="f-age">Age group</label><select id="f-age" data-col="age_group"></select></div>
+    <div><label for="f-bp">Blood pressure (ACC/AHA)</label><select id="f-bp" data-col="bp_category"></select></div>
+    <div><label for="f-smk">Smoking</label><select id="f-smk" data-col="smoking_status"></select></div>
+    <div><label for="f-dm">Diabetes</label><select id="f-dm" data-col="diabetes"></select></div>
+    <div><button id="reset">Reset filters</button></div>
+  </div>
+
+  <div class="kpis" aria-live="polite">
+    <div class="kpi"><div class="lbl">Participants in selection</div><div class="val" id="k-n"></div><div class="sub" id="k-n-sub"></div></div>
+    <div class="kpi"><div class="lbl">Outcome events</div><div class="val" id="k-e"></div><div class="sub">people with the outcome</div></div>
+    <div class="kpi"><div class="lbl">Outcome rate (95% CI)</div><div class="val" id="k-r"></div><div class="sub" id="k-r-sub"></div></div>
+    <div class="kpi"><div class="lbl">Compared with whole cohort</div><div class="val" id="k-rr"></div><div class="sub" id="k-rr-sub"></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div><h2 id="by-title">Outcome rate by group</h2>
+          <p class="note">Bars show the outcome rate in the current selection, with 95% Wilson confidence intervals. The dashed line is the whole cohort (15.2%). Groups with fewer than 30 people are faded.</p></div>
+        <div class="inline"><label for="by">Break down by</label>
+          <select id="by">
+            <option value="age_group">Age group</option>
+            <option value="bp_category">Blood pressure</option>
+            <option value="bmi_category">BMI category</option>
+            <option value="smoking_status">Smoking</option>
+            <option value="sex">Sex</option>
+            <option value="diabetes">Diabetes</option>
+            <option value="prevalent_hyp">Hypertension diagnosis</option>
+            <option value="education">Education</option>
+          </select></div>
+      </div>
+      <div id="byChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Outcome rate by age and sex</h2>
+      <p class="note">Each cell shows the rate and the number of people, for the current filters except sex and age. Darker means a higher rate.</p>
+      <table class="heat" id="heat"></table>
+      <p class="warn" id="heat-warn"></p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Compare distributions: event vs no event</h2>
+          <p class="note">Share of each group in each bin, so groups of different sizes can be compared. Uses the current filters.</p></div>
+        <div class="inline"><label for="var">Variable</label>
+          <select id="var">
+            <option value="sys_bp">Systolic BP (mmHg)</option>
+            <option value="age">Age (years)</option>
+            <option value="glucose">Glucose (mg/dL)</option>
+            <option value="tot_chol">Total cholesterol (mg/dL)</option>
+            <option value="bmi">BMI (kg/m²)</option>
+            <option value="heart_rate">Heart rate (bpm)</option>
+            <option value="dia_bp">Diastolic BP (mmHg)</option>
+            <option value="cigs_per_day">Cigarettes per day</option>
+          </select></div>
+      </div>
+      <div id="distChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Adjusted odds ratios</h2>
+          <p class="note">Multivariable logistic regression (notebook 02). Each OR is adjusted for all the other variables. Log scale; 1 = no association. Not affected by the filters.</p></div>
+        <div class="inline"><label id="m-label">Model</label>
+          <div class="seg" role="group" aria-labelledby="m-label" id="model">
+            <button data-m="Imputed" aria-pressed="true">All (imputed)</button>
+            <button data-m="Complete cases" aria-pressed="false">Complete cases</button>
+          </div></div>
+      </div>
+      <div id="orChart" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>How well does the model separate events from non-events?</h2>
+      <p class="note" id="perf-note"></p>
+      <div id="perfChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Data quality</h2>
+      <p class="note">No values were clipped. Missing values were imputed using documented rules, and implausible values were flagged but kept.</p>
+      <table id="dq"><thead><tr><th>Variable</th><th class="num">Imputed</th><th class="num">% of people</th><th class="num">Flagged</th></tr></thead><tbody></tbody></table>
+      <p class="warn" id="dq-note"></p>
+    </div>
+  </div>
+
+  <footer>
+    <p><strong>Data:</strong> 4,238 adults; the outcome is labelled <code>Heart_ stroke</code> in the source. The dataset matches the Framingham teaching data, where the outcome is 10-year coronary heart disease (see <code>data/README.md</code>).
+    Everything shown is an association in observational data, not a cause.</p>
+    <p><strong>Reproduce:</strong> <code>python src/heart_pipeline.py</code> → run the notebooks → <code>python src/build_dashboard.py</code>. Built <span id="built"></span>.
+    Analysis: <a href="https://github.com/Jobmrtall/Heart-attack-analysis-and-visualization/tree/main/notebooks">notebooks</a>.</p>
+  </footer>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const P = D.people, N = P.outcome.length, idx = Array.from({length: N}, (_, i) => i);
+const filters = {};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+const LABELS = { sys_bp: "Systolic BP (mmHg)", age: "Age (years)", glucose: "Glucose (mg/dL)", tot_chol: "Total cholesterol (mg/dL)",
+                 bmi: "BMI (kg/m²)", heart_rate: "Heart rate (bpm)", dia_bp: "Diastolic BP (mmHg)", cigs_per_day: "Cigarettes per day" };
+const BY_LABELS = { age_group: "age group", bp_category: "blood pressure", bmi_category: "BMI category", smoking_status: "smoking",
+                    sex: "sex", diabetes: "diabetes", prevalent_hyp: "hypertension diagnosis", education: "education" };
+
+function wilson(e, n, z = 1.96) {
+  if (!n) return [null, null, null];
+  const p = e / n, den = 1 + z * z / n, c = (p + z * z / (2 * n)) / den;
+  const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den;
+  return [p, Math.max(0, c - h), Math.min(1, c + h)];
+}
+const OVERALL = P.outcome.reduce((a, b) => a + b, 0) / N;
+
+function selected(except) {
+  return idx.filter(i => Object.entries(filters).every(([c, v]) => c === except || (Array.isArray(except) && except.includes(c)) || v === "ALL" || P[c][i] === v));
+}
+
+function layout(extra) {
+  return Object.assign({
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", size: 12, color: css("--text-primary") },
+    margin: { l: 56, r: 14, t: 10, b: 48 },
+    hoverlabel: { bgcolor: css("--surface-1"), bordercolor: css("--border"), font: { color: css("--text-primary") } },
+    xaxis: { gridcolor: css("--grid"), zeroline: false, color: css("--text-secondary"), ticklabelstandoff: 6 },
+    yaxis: { gridcolor: css("--grid"), zeroline: false, color: css("--text-secondary") },
+    legend: { orientation: "h", y: -0.2, font: { size: 11 } },
+  }, extra || {});
+}
+const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
+
+// ---------- filters ----------
+function initFilters() {
+  document.querySelectorAll(".controls select").forEach(sel => {
+    const col = sel.dataset.col;
+    sel.add(new Option("All", "ALL"));
+    D.order[col].forEach(v => sel.add(new Option(v, v)));
+    filters[col] = "ALL";
+    sel.onchange = () => { filters[col] = sel.value; render(); };
+  });
+  document.getElementById("reset").onclick = () => {
+    document.querySelectorAll(".controls select").forEach(s => { s.value = "ALL"; filters[s.dataset.col] = "ALL"; });
+    render();
+  };
+  document.getElementById("by").onchange = renderBy;
+  document.getElementById("var").onchange = renderDist;
+  document.querySelectorAll("#model button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#model button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderOR();
+  });
+}
+
+// ---------- KPIs ----------
+function renderKpis() {
+  const s = selected(), n = s.length, e = s.reduce((a, i) => a + P.outcome[i], 0);
+  const [p, lo, hi] = wilson(e, n);
+  document.getElementById("k-n").textContent = n.toLocaleString();
+  document.getElementById("k-n-sub").textContent = `of ${N.toLocaleString()} (${pct(n / N, 0)})`;
+  document.getElementById("k-e").textContent = e.toLocaleString();
+  document.getElementById("k-r").textContent = pct(p);
+  document.getElementById("k-r-sub").textContent = n ? `${pct(lo)} – ${pct(hi)}` : "no participants match";
+  const rr = p / OVERALL;
+  document.getElementById("k-rr").textContent = n ? rr.toFixed(2) + "×" : "–";
+  document.getElementById("k-rr-sub").textContent = n ? `${p >= OVERALL ? "+" : ""}${((p - OVERALL) * 100).toFixed(1)} percentage points vs ${pct(OVERALL)}` : "";
+}
+
+// ---------- rate by group ----------
+function renderBy() {
+  const col = document.getElementById("by").value;
+  const s = selected(col);  // the breakdown variable's own filter is ignored, so every group is shown
+  const cats = D.order[col], rows = cats.map(c => {
+    const g = s.filter(i => P[col][i] === c), e = g.reduce((a, i) => a + P.outcome[i], 0);
+    const [p, lo, hi] = wilson(e, g.length);
+    return { c, n: g.length, e, p, lo, hi };
+  }).filter(r => r.n > 0);
+  document.getElementById("by-title").textContent = `Outcome rate by ${BY_LABELS[col]}`;
+  const color = css("--s1");
+  Plotly.react("byChart", [{
+    type: "bar", x: rows.map(r => r.c), y: rows.map(r => r.p),
+    marker: { color: rows.map(r => r.n < 30 ? css("--muted-mark") : color), line: { width: 0 } },
+    error_y: { type: "data", symmetric: false, array: rows.map(r => r.hi - r.p), arrayminus: rows.map(r => r.p - r.lo),
+               color: css("--text-secondary"), thickness: 1.5, width: 5 },
+    customdata: rows.map(r => [r.n, r.e, pct(r.lo), pct(r.hi)]),
+    hovertemplate: "<b>%{x}</b><br>Rate %{y:.1%} (95% CI %{customdata[2]}–%{customdata[3]})<br>%{customdata[1]} events / %{customdata[0]} people<extra></extra>",
+  }], layout({
+    yaxis: { tickformat: ".0%", gridcolor: css("--grid"), color: css("--text-secondary"), rangemode: "tozero", zeroline: false },
+    bargap: 0.35, showlegend: false,
+    shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: OVERALL, y1: OVERALL, line: { color: css("--text-secondary"), dash: "dash", width: 1.5 } }],
+    annotations: [{ xref: "paper", x: 0, y: OVERALL, yanchor: "bottom", xanchor: "left", text: `whole cohort ${pct(OVERALL)}`,
+                    showarrow: false, font: { size: 11, color: css("--text-secondary") } }],
+  }), CFG);
+}
+
+// ---------- age x sex table ----------
+function renderHeat() {
+  const s = selected(["sex", "age_group"]);
+  const ages = D.order.age_group, sexes = D.order.sex;
+  const lo = css("--seq-lo"), hi = css("--seq-hi");
+  const mix = t => { const a = parseInt(lo.slice(1), 16), b = parseInt(hi.slice(1), 16);
+    const ch = k => Math.round(((a >> k) & 255) + (((b >> k) & 255) - ((a >> k) & 255)) * t);
+    return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
+  let small = false;
+  let html = `<thead><tr><th></th>${ages.map(a => `<th class="num" style="text-align:center">${a}</th>`).join("")}</tr></thead><tbody>`;
+  sexes.forEach(sx => {
+    html += `<tr><th>${sx}</th>`;
+    ages.forEach(ag => {
+      const g = s.filter(i => P.sex[i] === sx && P.age_group[i] === ag), e = g.reduce((a, i) => a + P.outcome[i], 0);
+      if (!g.length) { html += `<td class="cell">–</td>`; return; }
+      const p = e / g.length, t = Math.min(1, p / 0.4);
+      if (g.length < 30) small = true;
+      html += `<td class="cell" style="background:${mix(t)};color:${t > 0.55 ? "#fff" : css("--text-primary")}" title="${e} events / ${g.length} people">` +
+              `${pct(p)}<small>n=${g.length}</small></td>`;
+    });
+    html += `</tr>`;
+  });
+  document.getElementById("heat").innerHTML = html + `</tbody>`;
+  document.getElementById("heat-warn").textContent = small ? "Some cells have fewer than 30 people; read their rates with caution." : "";
+}
+
+// ---------- distributions ----------
+function renderDist() {
+  const v = document.getElementById("var").value, s = selected();
+  // Same bins for both groups, so the bars line up
+  const vals = s.map(i => P[v][i]);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const size = v === "cigs_per_day" ? 5 : v === "bmi" ? 1 : Math.max(1, Math.round((hi - lo) / 30));
+  const xbins = { start: Math.floor(lo / size) * size, end: hi + size, size };
+  const mk = (o, name, color) => ({
+    type: "histogram", x: s.filter(i => P.outcome[i] === o).map(i => P[v][i]), name, histnorm: "percent",
+    opacity: 0.6, marker: { color, line: { color: css("--surface-1"), width: 1 } },
+    xbins, autobinx: false, hovertemplate: "%{x}<br>%{y:.1f}% of group<extra>" + name + "</extra>",
+  });
+  Plotly.react("distChart", [mk(0, "No event", css("--s1")), mk(1, "Event", css("--s2"))], layout({
+    barmode: "overlay", xaxis: { title: { text: LABELS[v], font: { size: 12 } }, gridcolor: css("--grid"), color: css("--text-secondary"), ticklabelstandoff: 6 },
+    yaxis: { title: { text: "% of group", font: { size: 12 } }, gridcolor: css("--grid"), color: css("--text-secondary") },
+    legend: { orientation: "h", y: 1.08, x: 1, xanchor: "right" },
+  }), CFG);
+}
+
+// ---------- odds ratios ----------
+function renderOR() {
+  const m = document.querySelector("#model button[aria-pressed=true]").dataset.m, O = D.oddsRatios;
+  const ix = O.model.map((x, i) => i).filter(i => O.model[i] === m).sort((a, b) => O.OR[a] - O.OR[b]);
+  const sig = ix.map(i => O.ci_low[i] > 1 || O.ci_high[i] < 1);
+  Plotly.react("orChart", [{
+    type: "scatter", mode: "markers", x: ix.map(i => O.OR[i]), y: ix.map(i => O.predictor[i]),
+    marker: { size: 9, color: sig.map(s => s ? css("--s1") : css("--muted-mark")), line: { color: css("--surface-1"), width: 1.5 } },
+    error_x: { type: "data", symmetric: false, array: ix.map(i => O.ci_high[i] - O.OR[i]), arrayminus: ix.map(i => O.OR[i] - O.ci_low[i]),
+               color: css("--text-secondary"), thickness: 1.5, width: 4 },
+    customdata: ix.map(i => [O.ci_low[i].toFixed(2), O.ci_high[i].toFixed(2), O.p[i] < 0.001 ? "<0.001" : O.p[i].toFixed(3)]),
+    hovertemplate: "<b>%{y}</b><br>OR %{x:.2f} (95% CI %{customdata[0]}–%{customdata[1]})<br>p = %{customdata[2]}<extra></extra>",
+  }], layout({
+    margin: { l: 210, r: 14, t: 10, b: 48 }, showlegend: false,
+    xaxis: { type: "log", tickvals: [0.5, 1, 2, 4, 8], ticktext: ["0.5", "1", "2", "4", "8"], gridcolor: css("--grid"),
+             color: css("--text-secondary"), title: { text: "Adjusted odds ratio (95% CI)", font: { size: 12 } }, ticklabelstandoff: 6 },
+    yaxis: { gridcolor: "rgba(0,0,0,0)", color: css("--text-primary"), automargin: true },
+    shapes: [{ type: "line", x0: 1, x1: 1, yref: "paper", y0: 0, y1: 1, line: { color: css("--text-secondary"), width: 1 } }],
+  }), CFG);
+}
+
+// ---------- performance ----------
+function renderPerf() {
+  const R = D.roc, C = D.calibration;
+  document.getElementById("perf-note").textContent =
+    `Cross-validated (5-fold) predictions. AUC = ${D.auc.cv.toFixed(2)}: the model ranks a random person with the outcome above a random person without it ${Math.round(D.auc.cv * 100)}% of the time. Right: predicted vs observed rates by tenth of predicted risk.`;
+  const mx = Math.max(...C.pred, ...C.obs) * 1.08;
+  Plotly.react("perfChart", [
+    { x: R.fpr, y: R.tpr, mode: "lines", name: `ROC (AUC ${D.auc.cv.toFixed(2)})`, line: { color: css("--s1"), width: 2 },
+      hovertemplate: "False positive rate %{x:.2f}<br>True positive rate %{y:.2f}<extra></extra>" },
+    { x: [0, 1], y: [0, 1], mode: "lines", name: "Chance", line: { color: css("--text-secondary"), dash: "dash", width: 1 }, hoverinfo: "skip" },
+    { x: C.pred, y: C.obs, xaxis: "x2", yaxis: "y2", mode: "lines+markers", name: "Observed by decile",
+      line: { color: css("--s2"), width: 2 }, marker: { size: 8 },
+      customdata: C.n, hovertemplate: "Predicted %{x:.1%}<br>Observed %{y:.1%}<br>n = %{customdata}<extra></extra>" },
+    { x: [0, mx], y: [0, mx], xaxis: "x2", yaxis: "y2", mode: "lines", name: "Perfect calibration",
+      line: { color: css("--text-secondary"), dash: "dot", width: 1 }, hoverinfo: "skip" },
+  ], layout({
+    grid: { rows: 1, columns: 2, pattern: "independent" },
+    xaxis: { title: { text: "False positive rate", font: { size: 11 } }, domain: [0, 0.45], gridcolor: css("--grid"), color: css("--text-secondary"), range: [0, 1], ticklabelstandoff: 6 },
+    yaxis: { title: { text: "True positive rate", font: { size: 11 } }, gridcolor: css("--grid"), color: css("--text-secondary"), range: [0, 1] },
+    xaxis2: { title: { text: "Predicted risk", font: { size: 11 } }, domain: [0.57, 1], tickformat: ".0%", gridcolor: css("--grid"), color: css("--text-secondary"), range: [0, mx], ticklabelstandoff: 6 },
+    yaxis2: { title: { text: "Observed rate", font: { size: 11 } }, tickformat: ".0%", gridcolor: css("--grid"), color: css("--text-secondary"), range: [0, mx], anchor: "x2" },
+    legend: { orientation: "h", y: -0.28, font: { size: 11 } }, margin: { l: 56, r: 14, t: 10, b: 80 },
+  }), CFG);
+}
+
+function renderDQ() {
+  const Q = D.dataQuality;
+  document.querySelector("#dq tbody").innerHTML = Q.variable.map((v, i) =>
+    `<tr><td>${v}</td><td class="num">${Q.n_imputed[i]}</td><td class="num">${(Q.n_imputed[i] / N * 100).toFixed(1)}%</td><td class="num">${Q.n_flagged[i]}</td></tr>`).join("");
+  const anyImp = P.any_imputed.reduce((a, b) => a + b, 0);
+  document.getElementById("dq-note").textContent =
+    `${anyImp.toLocaleString()} people (${pct(anyImp / N)}) have at least one imputed value. A complete-case analysis (n = ${D.nComplete.toLocaleString()}) gives the same main findings.`;
+}
+
+function render() { renderKpis(); renderBy(); renderHeat(); renderDist(); }
+
+document.getElementById("subtitle").textContent =
+  `${N.toLocaleString()} adults · ${P.outcome.reduce((a, b) => a + b, 0)} outcome events (${pct(OVERALL)}) · use the filters to compare groups`;
+document.getElementById("built").textContent = D.built;
+initFilters();
+render(); renderOR(); renderPerf(); renderDQ();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { render(); renderOR(); renderPerf(); });
+</script>
+</body>
+</html>
