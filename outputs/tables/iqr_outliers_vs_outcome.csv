@@ -1,0 +1,8 @@
+variable,upper_fence,n_above,outcome_rate_above_%,outcome_rate_rest_%
+sys_bp,184.5,126,39.7,14.4
+dia_bp,112.2,76,43.4,14.7
+glucose,104.5,248,28.2,14.4
+tot_chol,346.0,54,25.9,15.1
+bmi,35.5,96,24.0,15.0
+heart_rate,105.5,73,21.9,15.1
+cigs_per_day,50.0,12,16.7,15.2

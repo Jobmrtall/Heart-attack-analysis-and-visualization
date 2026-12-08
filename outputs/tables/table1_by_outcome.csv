@@ -1,0 +1,21 @@
+variable,level,no event (n=3594),event (n=644),test,p,p_holm
+age,median (IQR),48 (42-55),55 (48-61),Mann-Whitney,<0.001,<0.001
+cigs_per_day,median (IQR),0 (0-20),3 (0-20),Mann-Whitney,0.007,0.020
+tot_chol,median (IQR),233 (205-261),240 (214-271),Mann-Whitney,<0.001,<0.001
+sys_bp,median (IQR),127 (116-141),139 (125-158),Mann-Whitney,<0.001,<0.001
+dia_bp,median (IQR),81 (74-88),86 (78-95),Mann-Whitney,<0.001,<0.001
+bmi,median (IQR),25.3 (23.0-27.9),26.1 (23.6-28.9),Mann-Whitney,<0.001,<0.001
+heart_rate,median (IQR),75 (68-83),75 (68-85),Mann-Whitney,0.240,0.442
+glucose,median (IQR),78 (72-85),78 (73-89),Mann-Whitney,0.001,0.004
+sex,Female,2118 (58.9%),301 (46.7%),chi-square,<0.001,<0.001
+sex,Male,1476 (41.1%),343 (53.3%),chi-square,,
+education,uneducated,1397 (38.9%),323 (50.2%),chi-square,<0.001,<0.001
+education,primaryschool,1106 (30.8%),147 (22.8%),chi-square,,
+education,graduate,599 (16.7%),88 (13.7%),chi-square,,
+education,postgraduate,403 (11.2%),70 (10.9%),chi-square,,
+education,unknown,89 (2.5%),16 (2.5%),chi-square,,
+current_smoker,1,1761 (49.0%),333 (51.7%),chi-square,0.221,0.442
+bp_meds,1,83 (2.3%),41 (6.4%),chi-square,<0.001,<0.001
+prevalent_stroke,1,14 (0.4%),11 (1.7%),chi-square,<0.001,<0.001
+prevalent_hyp,1,991 (27.6%),325 (50.5%),chi-square,<0.001,<0.001
+diabetes,1,69 (1.9%),40 (6.2%),chi-square,<0.001,<0.001
